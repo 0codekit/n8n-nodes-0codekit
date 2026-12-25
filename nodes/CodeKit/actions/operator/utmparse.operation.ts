@@ -39,7 +39,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.OPERATOR}/utmparse`,
+				url: `/${ResourceType.OPERATOR}/utm/parse`,
 				body: {
 					url: '={{$parameter.url}}',
 				},

@@ -109,14 +109,16 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.OPERATOR}/utmbuild`,
+				url: `/${ResourceType.OPERATOR}/utm/build`,
 				body: {
 					url: '={{$parameter.url}}',
-					source: '={{$parameter.source}}',
-					medium: '={{$parameter.medium}}',
-					campaign: '={{$parameter.campaign}}',
-					term: '={{$parameter.term}}',
-					content: '={{$parameter.content}}',
+					utm: {
+						utm_source: '={{$parameter.source}}',
+						utm_medium: '={{$parameter.medium}}',
+						utm_campaign: '={{$parameter.campaign}}',
+						utm_term: '={{$parameter.term}}',
+						utm_content: '={{$parameter.content}}',
+					},
 				},
 			},
 		},
