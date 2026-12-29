@@ -3,9 +3,9 @@
 #   scripts/verify.sh           everything
 #   scripts/verify.sh --quick   the same here: every check of this repo is fast
 # Exit 0 only if every check ran and passed. A missing tool is a failure, never a skip.
-# This repo has no tests: green says the package builds, passes both lint configurations, keeps
-# the stored names of the last published version and would contain only built files. It does not
-# say that an operation works.
+# The node has no tests; only the rules of a release have (scripts/release/test.js). Green says
+# the package builds, passes both lint configurations, keeps the stored names of the last
+# published version and would contain only built files. It does not say that an operation works.
 set -u
 # Everything below, including the removal of dist/, needs to run in the repo folder.
 CDPATH= cd "$(dirname "$0")/.." || exit 1
@@ -67,6 +67,7 @@ package_files() {
 if [ ! -d node_modules ]; then
 	step "install (pnpm install --frozen-lockfile --ignore-scripts)" "${PNPM[@]}" install --frozen-lockfile --ignore-scripts
 fi
+step "release rules (scripts/release/test.js)" node scripts/release/test.js
 # Without this, files that another branch built stay in dist/ and get into the package.
 step "clean (delete dist/)" rm -rf dist
 step "build (tsc, icons)" "${PNPM[@]}" run build
@@ -78,5 +79,5 @@ step "package content (npm pack --dry-run)" package_files
 echo
 echo "=== verify n8n-nodes-0codekit"
 printf '%s\n' "${summary[@]}"
-echo "no tests in this repo: nothing here calls the API"
+echo "no tests of the node: nothing here calls the API"
 exit "$fail"

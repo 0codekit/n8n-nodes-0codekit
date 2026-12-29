@@ -22,11 +22,13 @@ this repo in the plugin's page on integrations before a run.
 | `gulpfile.js` | copies the icons into the build folder |
 | `baseline/n8n.json` | the stored names of the last published version; the file says which one (`from`) |
 | `scripts/verify.sh`, `scripts/verify/name-baseline.js` | the verify command, and the comparison of the built node with the baseline |
+| `.github/workflows/publish.yml` | on a version tag, on GitHub only: verify, pack one file, wait for a maintainer's approval, publish it to the npm channel `next`, check the result |
+| `scripts/release/` | the checks of that workflow; `node scripts/release/test.js` tries their rules without network |
 
 TypeScript, compiled by `tsc` to CommonJS in the folder dist (the build folder, not in git);
 only that folder is published (`files` in `package.json`). Node 20.15 or newer, **pnpm**, lock
 file `pnpm-lock.yaml`. Tabs, Prettier, ESLint with `eslint-plugin-n8n-nodes-base`.
-**There are no tests in this repo.**
+**The node has no tests**; only the release rules have some (`scripts/release/test.js`).
 
 ## House patterns
 
@@ -59,10 +61,11 @@ file `pnpm-lock.yaml`. Tabs, Prettier, ESLint with `eslint-plugin-n8n-nodes-base
 scripts/verify.sh
 ```
 
-Deletes the build folder, builds, compares the stored names with the baseline, lint, the
-stricter lint that runs before publishing, and the list of files the package would contain (no
-build cache file among them). Green means: the script exited 0 and every line of its summary
-says `ok`. It cannot say that an operation works: nothing here calls the API.
+Tries the release rules, deletes the build folder, builds, compares the stored names with the
+baseline, lint, the stricter lint that runs before publishing, and the list of files the package
+would contain (no build cache file among them). The publish workflow runs it on a version tag.
+Green means: the script exited 0 and every line of its summary says `ok`. It cannot say that an
+operation works: nothing here calls the API.
 
 With pnpm 11, an install leaves a new `pnpm-workspace.yaml` in the folder (it asks whether a
 dependency may run its install script). **Do not commit it**: it decides what runs on install.
@@ -93,8 +96,10 @@ published version, never by the verify script:
 ## Human decides
 
 - The version number, what goes into a release, and publishing: a maintainer decides. No agent
-  runs a publish command, makes a version tag or creates a release; a release created on the
-  public host starts the publish workflow.
+  runs a publish command, makes a version tag or creates a release. A maintainer pushes the tag
+  `v<version>`, which starts the publish workflow on GitHub; it waits for an approval and
+  publishes to `next`. A maintainer moves `latest`. GitHub is only a mirror of this repo:
+  nothing is committed or merged there.
 - Every new name and every default, before it is written (it is frozen from the first release).
 - Any change to a stored name. The default answer is no.
 - Every change to `package.json`, `credentials/**`, the workflows, this file or the verify
