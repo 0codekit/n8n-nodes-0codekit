@@ -48,6 +48,10 @@ function checkManifest(manifest, version) {
 	if (manifest.version !== version) {
 		throw new Error(`tag says ${version}, package.json says ${manifest.version}`);
 	}
+	// A `tag` at the top of package.json could redirect the channel, whatever it says.
+	if (Object.hasOwn(manifest, 'tag')) {
+		throw new Error('package.json has a tag at the top: the workflow alone chooses the channel');
+	}
 	const publishConfig = manifest.publishConfig || {};
 	if (publishConfig.tag !== undefined) {
 		throw new Error('publishConfig.tag is set: the workflow alone chooses the channel');
@@ -55,7 +59,7 @@ function checkManifest(manifest, version) {
 	if (publishConfig.registry !== undefined && publishConfig.registry !== REGISTRY) {
 		throw new Error(`publishConfig.registry is not ${REGISTRY}`);
 	}
-	// npm takes settings from every key here, so only the two the package needs are accepted.
+	// A key here could change how the file is published, so only the two needed are accepted.
 	const unknown = Object.keys(publishConfig).filter((key) => !['access', 'registry'].includes(key));
 	if (unknown.length) {
 		throw new Error(`publishConfig may hold only access and registry, not: ${unknown.join(', ')}`);

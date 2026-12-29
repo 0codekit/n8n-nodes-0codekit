@@ -85,6 +85,8 @@ jobs:
 
       - name: Pack one file
         id: pack
+        env:
+          VERSION: ${{ steps.guards.outputs.version }}
         run: node scripts/release/pack.js
 
       - name: Notes for the approver
@@ -147,6 +149,12 @@ jobs:
             const manifest = JSON.parse(require("fs").readFileSync(0, "utf8"));
             const ok = manifest.name === "@0codekit/n8n-nodes-0codekit" && manifest.version === process.env.VERSION;
             if (!ok) throw new Error(`the file holds ${manifest.name} ${manifest.version}`);
+            // A tag at the top of package.json could redirect the channel.
+            if (Object.hasOwn(manifest, "tag")) throw new Error("the packed package.json has a tag");
+            const keys = Object.keys(manifest.publishConfig || {});
+            if (keys.some((key) => key !== "access" && key !== "registry")) {
+              throw new Error(`publishConfig of the packed package.json holds: ${keys.join(", ")}`);
+            }
           '
 
       - name: Publish to the channel next

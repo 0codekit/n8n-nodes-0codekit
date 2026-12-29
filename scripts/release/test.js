@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-// The rules of lib.js and the answer handling of registry.js, with invented data. No network, no
-// files, no processes.
+// The rules of lib.js, the answer handling of registry.js, the order of pack.js and the manifest
+// check written in publish.yml, with invented data. No network and no processes; the only file
+// read is publish.yml.
 //   node scripts/release/test.js
 'use strict';
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const lib = require('./lib');
+const { pack } = require('./pack');
 const { fetchPackument } = require('./registry');
 
 const tests = [];
@@ -60,6 +64,55 @@ test('publishConfig may hold only access and registry', () => {
 	for (const extra of [{ provenance: false }, { '@0codekit:registry': 'https://example.org/' }]) {
 		const publishConfig = { ...both, ...extra };
 		assert.throws(() => lib.checkManifest({ ...manifest, publishConfig }, '1.0.3'), /only access/);
+	}
+});
+
+test('a tag at the top of package.json is refused, whatever it says', () => {
+	for (const tag of ['latest', 'next', '', null, false]) {
+		assert.throws(() => lib.checkManifest({ ...manifest, tag }, '1.0.3'), /at the top/);
+	}
+});
+
+// pack.js with invented files and programs: what `tar` answers stands for the packed manifest.
+const packing = (packed) => {
+	const written = [];
+	const files = {
+		rmSync: () => {},
+		mkdirSync: () => {},
+		readdirSync: () => ['a.tgz'],
+		readFileSync: () => Buffer.from('bytes'),
+		appendFileSync: (_, lines) => written.push(lines),
+	};
+	const run = (program) => (program === 'tar' ? JSON.stringify(packed) : '');
+	const env = { VERSION: '1.0.3', GITHUB_OUTPUT: 'out' };
+	return { written, start: () => pack({ env, files, run, log: () => {} }) };
+};
+test('the packed manifest is judged before the file is handed over', () => {
+	const good = packing(manifest);
+	good.start();
+	assert.match(good.written.join(''), /^file=a\.tgz\nsha256=/);
+	const changed = packing({ ...manifest, publishConfig: { tag: 'latest' } });
+	assert.throws(changed.start, /publishConfig/);
+	assert.deepStrictEqual(changed.written, []);
+});
+
+// The script of the publish job's `node -e`, run here with the manifest it would read.
+const publishJobCheck = (packed) => {
+	const workflow = path.join(__dirname, '../../.github/workflows/publish.yml');
+	const found = /node -e '\n([\s\S]*?)\n +'\n/.exec(fs.readFileSync(workflow, 'utf8'));
+	assert.ok(found, 'the check of the publish job was not found');
+	const stdin = () => ({ readFileSync: () => JSON.stringify(packed) });
+	new Function('require', 'process', found[1])(stdin, { env: { VERSION: '1.0.3' } });
+};
+test('the publish job refuses a tag at the top of the packed manifest', () => {
+	publishJobCheck({ ...manifest, publishConfig: { access: 'public', registry: lib.REGISTRY } });
+	for (const tag of ['latest', '', null]) {
+		assert.throws(() => publishJobCheck({ ...manifest, tag }), /has a tag/);
+	}
+});
+test('the publish job refuses other publishConfig keys in the packed manifest', () => {
+	for (const publishConfig of [{ tag: 'latest' }, { access: 'public', provenance: false }]) {
+		assert.throws(() => publishJobCheck({ ...manifest, publishConfig }), /holds/);
 	}
 });
 

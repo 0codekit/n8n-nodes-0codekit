@@ -97,10 +97,10 @@ published version, never by the verify script:
 
 - The version number, what goes into a release, and publishing: a maintainer decides. No agent
   runs a publish command, makes a version tag or creates a release. A maintainer pushes the tag
-  `v<version>`, which starts the publish workflow on GitHub; it waits for an approval and
-  publishes to `next`. A maintainer moves `latest`. GitHub is only a mirror of this repo:
-  nothing is committed or merged there.
+  `v<version>`; the publish workflow starts when that tag reaches GitHub, waits for an approval
+  and publishes to `next`. A maintainer moves `latest`. GitHub is to be used only as a mirror of
+  this repo: nothing is committed or merged there.
 - Every new name and every default, before it is written (it is frozen from the first release).
 - Any change to a stored name. The default answer is no.
-- Every change to `package.json`, `credentials/**`, the workflows, this file or the verify
-  scripts, and every changed base address.
+- Every change to `package.json`, `credentials/**`, the workflows, this file, the verify
+  scripts, `scripts/release/**` or `baseline/n8n.json`, and every changed base address.
