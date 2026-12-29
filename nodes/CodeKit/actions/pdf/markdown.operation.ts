@@ -85,7 +85,7 @@ export const description: INodeProperties[] = [
 				url: `/${ResourceType.PDF}/${OperationType.MARKDOWN_TO_PDF}`,
 				body: {
 					markdownString: '={{$parameter.markdownString}}',
-					css: '={{$parameter.css}}',
+					css: '={{$parameter.css || undefined}}',
 					getAsUrl: '={{$parameter.getAsUrl}}',
 					fileName: '={{$parameter.fileName}}',
 				},

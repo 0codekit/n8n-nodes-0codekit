@@ -10,6 +10,11 @@ export const option = {
 	action: 'View or edit PDF document metadata information',
 };
 
+// The value of the field as it is stored. Left out only when it is empty and the switch is on:
+// the API blanks a field it receives empty, and leaves a field it does not receive.
+const keepingExisting = (field: 'title' | 'author' | 'subject') =>
+	`={{String($parameter.keepExistingValues) === "true" && ($parameter.${field} === "" || $parameter.${field} === null) ? undefined : $parameter.${field}}}`;
+
 export const description: INodeProperties[] = [
 	{
 		displayName: 'Metadata Operation',
@@ -119,6 +124,21 @@ export const description: INodeProperties[] = [
 		description: 'Subject of the PDF document',
 	},
 	{
+		displayName: 'Keep Existing Values',
+		name: 'keepExistingValues',
+		type: 'boolean',
+		displayOptions: {
+			show: {
+				resource: [ResourceType.PDF],
+				operation: [OperationType.METADATA],
+				metadataop: ['edit'],
+			},
+		},
+		default: false,
+		description:
+			'Whether to keep the current title, author or subject when its field is empty. When off, an empty field clears the value in the PDF.',
+	},
+	{
 		displayName: 'Keywords',
 		name: 'keywords',
 		type: 'fixedCollection',
@@ -184,9 +204,9 @@ export const description: INodeProperties[] = [
 					url: '={{$parameter.url}}',
 					buffer: '={{$parameter.buffer}}',
 					getAsUrl: '={{$parameter.getAsUrl}}',
-					title: '={{$parameter.title}}',
-					author: '={{$parameter.author}}',
-					subject: '={{$parameter.subject}}',
+					title: keepingExisting('title'),
+					author: keepingExisting('author'),
+					subject: keepingExisting('subject'),
 					keywords:
 						'={{$parameter.keywords.items ? $parameter.keywords.items.map(k => k.keyword) : undefined}}',
 					fileName: '={{$parameter.fileName}}',

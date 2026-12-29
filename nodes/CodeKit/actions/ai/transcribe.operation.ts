@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { languages } from '../../resources/languages';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
@@ -97,16 +102,32 @@ export const description: INodeProperties[] = [
 		},
 		default: '',
 		routing: {
+			send: {
+				preSend: [setLanguage],
+			},
 			request: {
 				method: 'POST',
 				url: `/${ResourceType.AI}/${OperationType.TRANSCRIBE}`,
 				body: {
 					dataType: '={{$parameter.dataType}}',
 					url: '={{$parameter.url}}',
-					audioBuffer: '={{$parameter.audioBuffer}}',
-					resultLang: '={{$parameter.resultLang}}',
+					buffer: '={{$parameter.audioBuffer}}',
 				},
 			},
 		},
 	},
 ];
+
+// Only a code of the list above is sent. For anything else the API uses its default, en.
+export async function setLanguage(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const lang = this.getNodeParameter('resultLang');
+
+	if (languages.some((language) => language.value === lang)) {
+		requestOptions.body = { ...(requestOptions.body as IDataObject), lang };
+	}
+
+	return requestOptions;
+}

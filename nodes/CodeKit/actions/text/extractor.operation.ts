@@ -113,6 +113,8 @@ export const description: INodeProperties[] = [
 					end: '={{$parameter.end}}',
 					body: '={{$parameter.body}}',
 					greedy: '={{$parameter.greedy}}',
+					// Always a boolean: an empty or unclear expression stays off, as the API's default
+					caseSensitive: '={{String($parameter.caseSensitive) === "true"}}',
 				},
 			},
 		},
