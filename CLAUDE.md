@@ -20,6 +20,8 @@ this repo in the plugin's page on integrations before a run.
 | `credentials/CodeKitApi.credentials.ts` | the credential: one field `apiKey`, sent in the header `auth`, with `ipaas: n8n` |
 | `nodes/CodeKit/resources/`, `nodes/CodeKit/helpers/` | option lists (countries, currencies, languages) and helpers |
 | `gulpfile.js` | copies the icons into the build folder |
+| `baseline/n8n.json` | the stored names of the last published version; the file says which one (`from`) |
+| `scripts/verify.sh`, `scripts/verify/name-baseline.js` | the verify command, and the comparison of the built node with the baseline |
 
 TypeScript, compiled by `tsc` to CommonJS in the folder dist (the build folder, not in git);
 only that folder is published (`files` in `package.json`). Node 20.15 or newer, **pnpm**, lock
@@ -57,14 +59,34 @@ file `pnpm-lock.yaml`. Tabs, Prettier, ESLint with `eslint-plugin-n8n-nodes-base
 scripts/verify.sh
 ```
 
-Build, lint, the stricter lint that runs before publishing, and the list of files the package
-would contain. Green means: the script exited 0 and every line of its summary says `ok`. It
-cannot say that an operation works: nothing here calls the API.
+Deletes the build folder, builds, compares the stored names with the baseline, lint, the
+stricter lint that runs before publishing, and the list of files the package would contain (no
+build cache file among them). Green means: the script exited 0 and every line of its summary
+says `ok`. It cannot say that an operation works: nothing here calls the API.
 
 With pnpm 11, an install leaves a new `pnpm-workspace.yaml` in the folder (it asks whether a
 dependency may run its install script). **Do not commit it**: it decides what runs on install.
 
-The baseline for "no name changed" is the tag `v1.0.1`, the published version.
+The baseline for "no name changed" is `baseline/n8n.json`, the stored names of the published
+version. The verify script compares the built node and credential with it.
+
+- **Red:** a published name or option value that is missing; a changed default or type; a field
+  that takes one value where it took several, or the reverse; a field shown in fewer places; a
+  field that becomes required, or a new required one with an empty default in an existing
+  operation; same-named fields in another order where their defaults differ; `usableAsTool`
+  switched off after a release had it; `displayOptions.hide`, a malformed entry in `options`
+  or `values`, or a named and typed entry the check did not read.
+- **Green, and listed:** a new name or value.
+- **Not seen:** request paths, methods and bodies (`routing`), and hidden fields that only carry
+  a request; display texts and the order of options; `typeOptions` other than `multipleValues`
+  (limits, loaded options); outputs; what an expression stored by a customer evaluates to; a
+  required field with an empty default that a wider condition on a second selector newly shows.
+  Not every structure the check does not know is noticed: a new parameter type, or untyped
+  entries under a new key, can pass.
+
+Never edit the file to make a change pass. After a release it is written anew from a build of the
+published version, never by the verify script:
+`node scripts/verify/name-baseline.js --write --from <version>`.
 
 **No test ever runs against the production API.** Live tests are described in the plugin.
 

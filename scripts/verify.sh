@@ -3,10 +3,12 @@
 #   scripts/verify.sh           everything
 #   scripts/verify.sh --quick   the same here: every check of this repo is fast
 # Exit 0 only if every check ran and passed. A missing tool is a failure, never a skip.
-# This repo has no tests: green says the package builds, passes both lint configurations and
-# would contain only built files. It does not say that an operation works.
+# This repo has no tests: green says the package builds, passes both lint configurations, keeps
+# the stored names of the last published version and would contain only built files. It does not
+# say that an operation works.
 set -u
-cd "$(dirname "$0")/.."
+# Everything below, including the removal of dist/, needs to run in the repo folder.
+CDPATH= cd "$(dirname "$0")/.." || exit 1
 
 fail=0
 summary=()
@@ -34,8 +36,8 @@ PNPM=(pnpm --config.strict-dep-builds=false --config.verify-deps-before-run=fals
 
 # The package must contain the built files, the entry file and the three files npm always adds,
 # nothing else: no source, no configuration, no file somebody left in the folder. Everything
-# below dist/ counts as built: a file an earlier build left there is not seen, and an existing
-# node_modules is not compared with the lock file. A fresh clone has neither.
+# below dist/ counts as built, so dist/ is deleted before the build. An existing node_modules is
+# not compared with the lock file. A fresh clone has neither.
 package_files() {
 	local listing
 	listing="$(npm pack --dry-run --json --ignore-scripts 2>/dev/null)" || {
@@ -50,11 +52,13 @@ package_files() {
 			const allowed = (p) => p.startsWith("dist/") || ["package.json", "README.md", "LICENSE.md", "index.js"].includes(p);
 			const foreign = files.filter((p) => !allowed(p));
 			const built = files.filter((p) => p.startsWith("dist/") && p.endsWith(".js"));
+			const cache = files.filter((p) => p.endsWith(".tsbuildinfo"));
 			console.log(`${files.length} files, ${built.length} built .js files`);
 			for (const p of foreign) console.log(`not expected in the package: ${p}`);
+			for (const p of cache) console.log(`build cache in the package: ${p}`);
 			if (!files.includes("dist/nodes/CodeKit/CodeKit.node.js")) console.log("the built node is missing: dist/nodes/CodeKit/CodeKit.node.js");
 			if (!files.includes("dist/credentials/CodeKitApi.credentials.js")) console.log("the built credential is missing: dist/credentials/CodeKitApi.credentials.js");
-			const ok = foreign.length === 0 && files.includes("dist/nodes/CodeKit/CodeKit.node.js") && files.includes("dist/credentials/CodeKitApi.credentials.js");
+			const ok = foreign.length === 0 && cache.length === 0 && files.includes("dist/nodes/CodeKit/CodeKit.node.js") && files.includes("dist/credentials/CodeKitApi.credentials.js");
 			process.exit(ok ? 0 : 1);
 		});
 	'
@@ -63,7 +67,10 @@ package_files() {
 if [ ! -d node_modules ]; then
 	step "install (pnpm install --frozen-lockfile --ignore-scripts)" "${PNPM[@]}" install --frozen-lockfile --ignore-scripts
 fi
+# Without this, files that another branch built stay in dist/ and get into the package.
+step "clean (delete dist/)" rm -rf dist
 step "build (tsc, icons)" "${PNPM[@]}" run build
+step "stored names (baseline/n8n.json)" node scripts/verify/name-baseline.js
 step "lint (eslint nodes credentials package.json)" "${PNPM[@]}" run lint
 step "lint before publishing (.eslintrc.prepublish.js)" "${PNPM[@]}" exec eslint -c .eslintrc.prepublish.js nodes credentials package.json
 step "package content (npm pack --dry-run)" package_files
