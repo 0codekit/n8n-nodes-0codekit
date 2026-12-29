@@ -1,6 +1,7 @@
 import { INodeProperties } from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
+import { storedFileRouting } from '../../helpers/fileOutput';
 
 export const option = {
 	name: 'Permanent Storage',
@@ -132,6 +133,7 @@ export const description: INodeProperties[] = [
 		default: false,
 		description: 'Whether you want the file as an URL',
 		routing: {
+			...storedFileRouting,
 			request: {
 				method: 'POST',
 				url: `=/${ResourceType.STORAGE}/${OperationType.PERM}/{{$parameter.permfilesop}}`,

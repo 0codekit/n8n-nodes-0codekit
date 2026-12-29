@@ -1,6 +1,7 @@
 import { INodeProperties } from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
+import { fileRouting } from '../../helpers/fileOutput';
 
 export const option = {
 	name: 'Convert DOCX to PDF',
@@ -76,6 +77,7 @@ export const description: INodeProperties[] = [
 		},
 		default: '',
 		routing: {
+			...fileRouting,
 			request: {
 				method: 'POST',
 				url: `/${ResourceType.PDF}/${OperationType.DOCX_TO_PDF}`,
