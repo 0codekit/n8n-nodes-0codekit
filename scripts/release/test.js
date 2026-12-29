@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The rules of lib.js, the answer handling of registry.js, the order of pack.js and the manifest
-// check written in publish.yml, with invented data. No network and no processes; the only file
-// read is publish.yml.
+// The rules of lib.js, the answer handling of registry.js, the order of pack.js and the checks of
+// the packed file written in publish.yml, with invented data. No network and no processes; the only
+// file read is publish.yml.
 //   node scripts/release/test.js
 'use strict';
 const assert = require('assert');
@@ -96,13 +96,22 @@ test('the packed manifest is judged before the file is handed over', () => {
 	assert.deepStrictEqual(changed.written, []);
 });
 
-// The script of the publish job's `node -e`, run here with the manifest it would read.
-const publishJobCheck = (packed) => {
+// The scripts of the publish job's two `node -e`, run here with what each would read: the list of
+// entries of the file, then the manifest.
+const publishJobCheck = (packed, entries = ['package/package.json', 'package/dist/a.js']) => {
 	const workflow = path.join(__dirname, '../../.github/workflows/publish.yml');
-	const found = /node -e '\n([\s\S]*?)\n +'\n/.exec(fs.readFileSync(workflow, 'utf8'));
-	assert.ok(found, 'the check of the publish job was not found');
-	const stdin = () => ({ readFileSync: () => JSON.stringify(packed) });
-	new Function('require', 'process', found[1])(stdin, { env: { VERSION: '1.0.3' } });
+	const scripts = /(tar -\S+) "\$FILE"[^|\n]*\| node -e '\n([\s\S]*?)\n +'\n/g;
+	const found = [...fs.readFileSync(workflow, 'utf8').matchAll(scripts)];
+	assert.deepStrictEqual(
+		found.map((match) => match[1]),
+		['tar -tzf', 'tar -xOzf'],
+		'the checks of the publish job were not found',
+	);
+	const inputs = [entries.map((entry) => `${entry}\n`).join(''), JSON.stringify(packed)];
+	found.forEach((match, i) => {
+		const stdin = () => ({ readFileSync: () => inputs[i] });
+		new Function('require', 'process', match[2])(stdin, { env: { VERSION: '1.0.3' } });
+	});
 };
 test('the publish job refuses a tag at the top of the packed manifest', () => {
 	publishJobCheck({ ...manifest, publishConfig: { access: 'public', registry: lib.REGISTRY } });
@@ -115,6 +124,32 @@ test('the publish job refuses other publishConfig keys in the packed manifest', 
 		assert.throws(() => publishJobCheck({ ...manifest, publishConfig }), /holds/);
 	}
 });
+test('the publish job refuses another registry in the packed manifest', () => {
+	for (const registry of ['https://example.org/', 'https://registry.npmjs.org', '', null]) {
+		const publishConfig = { access: 'public', registry };
+		assert.throws(() => publishJobCheck({ ...manifest, publishConfig }), /not the npm registry/);
+	}
+});
+test('the publish job refuses another access in the packed manifest', () => {
+	for (const access of ['restricted', '', null]) {
+		const publishConfig = { access, registry: lib.REGISTRY };
+		assert.throws(() => publishJobCheck({ ...manifest, publishConfig }), /not public/);
+	}
+});
+
+const refusedEntries = (extra, message) =>
+	assert.throws(() => publishJobCheck(manifest, ['package/package.json', extra]), message);
+test('the publish job refuses a second manifest in another folder', () =>
+	refusedEntries('other/package.json', /unexpected entries/));
+test('the publish job refuses a doubled package.json', () =>
+	refusedEntries('package/package.json', /2 times/));
+test('the publish job refuses an entry outside package/', () => {
+	const bad = ['a.js', 'package', '/package/a.js', './package/a.js', 'package/../a.js'];
+	bad.push('package/./package.json', 'package//package.json');
+	for (const entry of bad) refusedEntries(entry, /unexpected entries/);
+});
+test('the publish job refuses a file without package/package.json', () =>
+	assert.throws(() => publishJobCheck(manifest, ['package/a.js']), /0 times/));
 
 test('a new version passes and reports latest', () =>
 	assert.deepStrictEqual(lib.checkRegistry(packument(), '1.0.2'), { latest: '1.0.1' }));

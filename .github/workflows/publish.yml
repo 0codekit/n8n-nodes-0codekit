@@ -145,6 +145,18 @@ jobs:
           cd release-out
           [[ "$(ls -A)" == "$FILE" ]]
           printf '%s  %s\n' "$SHA256" "$FILE" | sha256sum --check --strict
+          tar -tzf "$FILE" | node -e '
+            const entries = require("fs").readFileSync(0, "utf8").replace(/\n$/, "").split("\n");
+            // npm drops the first folder of a name, whatever it is called: only package/ may be there,
+            // and no part that could turn one name into another.
+            const odd = entries.filter((entry) => {
+              const [top, ...rest] = entry.split("/");
+              return top !== "package" || !rest.length || rest.some((part) => ["", ".", ".."].includes(part));
+            });
+            if (odd.length) throw new Error(`unexpected entries in the file: ${odd.join(", ")}`);
+            const manifests = entries.filter((entry) => entry === "package/package.json").length;
+            if (manifests !== 1) throw new Error(`the file holds package/package.json ${manifests} times`);
+          '
           tar -xOzf "$FILE" package/package.json | node -e '
             const manifest = JSON.parse(require("fs").readFileSync(0, "utf8"));
             const ok = manifest.name === "@0codekit/n8n-nodes-0codekit" && manifest.version === process.env.VERSION;
@@ -154,6 +166,13 @@ jobs:
             const keys = Object.keys(manifest.publishConfig || {});
             if (keys.some((key) => key !== "access" && key !== "registry")) {
               throw new Error(`publishConfig of the packed package.json holds: ${keys.join(", ")}`);
+            }
+            const { access, registry } = manifest.publishConfig || {};
+            if (registry !== undefined && registry !== "https://registry.npmjs.org/") {
+              throw new Error("publishConfig.registry of the packed package.json is not the npm registry");
+            }
+            if (access !== undefined && access !== "public") {
+              throw new Error("publishConfig.access of the packed package.json is not public");
             }
           '
 
