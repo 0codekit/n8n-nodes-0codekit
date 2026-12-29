@@ -199,7 +199,7 @@ export const description: INodeProperties[] = [
 		default: '',
 		placeholder: '1,3-5,^3-^1',
 		description:
-			'The pages the text should be drawn onto. Given as a range of pages, where 1 means the first page and ^1 means the last page.',
+			'The pages the text should be drawn onto. Given as a range of pages, where 1 means the first page and ^1 means the last page. If empty, only the first page is used.',
 	},
 	{
 		displayName: 'File Name',
@@ -251,13 +251,14 @@ export const description: INodeProperties[] = [
 					text: '={{$parameter.text}}',
 					font: '={{$parameter.font}}',
 					size: '={{$parameter.size}}',
-					color: '={{$parameter.color}}',
+					color:
+						'={{typeof $parameter.color === "string" ? $parameter.color.replace(/^#/, "") : $parameter.color}}',
 					anchor: '={{$parameter.anchor}}',
 					align: '={{$parameter.align}}',
 					x: '={{$parameter.x}}',
 					y: '={{$parameter.y}}',
 					rotate: '={{$parameter.rotate}}',
-					pages: '={{$parameter.pages}}',
+					pages: '={{$parameter.pages === "" ? undefined : $parameter.pages}}',
 					fileName: '={{$parameter.fileName}}',
 				},
 			},

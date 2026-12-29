@@ -119,7 +119,8 @@ export const description: INodeProperties[] = [
 					buffer: '={{$parameter.buffer}}',
 					getAsUrl: '={{$parameter.getAsUrl}}',
 					userPassword: '={{$parameter.userPassword}}',
-					ownerPassword: '={{$parameter.ownerPassword}}',
+					ownerPassword:
+						'={{$parameter.ownerPassword === "" ? undefined : $parameter.ownerPassword}}',
 					fileName: '={{$parameter.fileName}}',
 				},
 			},

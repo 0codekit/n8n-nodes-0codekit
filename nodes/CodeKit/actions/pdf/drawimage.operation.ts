@@ -195,7 +195,7 @@ export const description: INodeProperties[] = [
 		default: '',
 		placeholder: '1,3-5,^3-^1',
 		description:
-			'The pages the image should be drawn onto. Given as a range of pages, where 1 means the first page and ^1 means the last page.',
+			'The pages the image should be drawn onto. Given as a range of pages, where 1 means the first page and ^1 means the last page. If empty, only the first page is used.',
 	},
 	{
 		displayName: 'File Name',
@@ -253,7 +253,7 @@ export const description: INodeProperties[] = [
 					width: '={{$parameter.width}}',
 					height: '={{$parameter.height}}',
 					rotate: '={{$parameter.rotate}}',
-					pages: '={{$parameter.pages}}',
+					pages: '={{$parameter.pages === "" ? undefined : $parameter.pages}}',
 					fileName: '={{$parameter.fileName}}',
 				},
 			},

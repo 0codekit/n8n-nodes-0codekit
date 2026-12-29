@@ -273,7 +273,7 @@ export const description: INodeProperties[] = [
 					width: '={{$parameter.width}}',
 					height: '={{$parameter.height}}',
 					rotate: '={{$parameter.rotate}}',
-					pages: '={{$parameter.pages}}',
+					pages: '={{$parameter.pages === "" ? undefined : $parameter.pages}}',
 				},
 			},
 		},
