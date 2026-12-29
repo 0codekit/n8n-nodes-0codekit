@@ -308,7 +308,9 @@ export const description: INodeProperties[] = [
 					height: '={{$parameter.height}}',
 					image: '={{$parameter.image}}',
 					margin: '={{$parameter.margin}}',
-					qrOptions: '={{$parameter.qrOptions}}',
+					// Type number 0 means "as small as possible": the API wants the key absent then.
+					qrOptions:
+						'={{ Number($parameter.qrOptions.typeNumber) === 0 ? Object.assign({}, $parameter.qrOptions, { typeNumber: undefined }) : $parameter.qrOptions }}',
 					imageOptions: '={{$parameter.imageOptions}}',
 					dotsOptions: '={{$parameter.dotsOptions}}',
 					cornersSquareOptions: '={{$parameter.cornersSquareOptions}}',

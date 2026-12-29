@@ -64,7 +64,8 @@ export const description: INodeProperties[] = [
 				url: `/${ResourceType.GENERATE}/${OperationType.NAME}`,
 				body: {
 					type: '={{$parameter.type}}',
-					gender: '={{$parameter.gender}}',
+					// The API has no "any": it picks a random gender when the key is absent.
+					gender: '={{ $parameter.gender === "any" ? undefined : $parameter.gender }}',
 				},
 			},
 		},

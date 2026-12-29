@@ -57,7 +57,8 @@ export const description: INodeProperties[] = [
 				url: `/generate/${ResourceType.SHORTENED_URL}/${OperationType.ADD}`,
 				body: {
 					destination: '={{$parameter.destination}}',
-					custom: '={{$parameter.custom}}',
+					// An empty string would be taken as the identifier itself.
+					custom: '={{ ["", null].includes($parameter.custom) ? undefined : $parameter.custom }}',
 				},
 			},
 		},

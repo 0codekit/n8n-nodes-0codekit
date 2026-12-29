@@ -31,7 +31,6 @@ export const description: INodeProperties[] = [
 		name: 'secretKey',
 		type: 'string',
 		typeOptions: { password: true },
-		required: true,
 		displayOptions: {
 			show: {
 				resource: [ResourceType.CRYPTO],
@@ -74,7 +73,8 @@ export const description: INodeProperties[] = [
 				url: `/${ResourceType.CRYPTO}/${OperationType.HASH}`,
 				body: {
 					message: '={{$parameter.message}}',
-					secretKey: '={{$parameter.secretKey}}',
+					secretKey:
+						'={{ ["", null].includes($parameter.secretKey) ? undefined : $parameter.secretKey }}',
 					hashType: '={{$parameter.hashType}}',
 				},
 			},

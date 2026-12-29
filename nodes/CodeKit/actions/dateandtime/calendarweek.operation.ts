@@ -84,7 +84,7 @@ export const description: INodeProperties[] = [
 				body: {
 					date: '={{$parameter.date}}',
 					unixTimestamp: '={{$parameter.unixTimestamp}}',
-					year: '={{$parameter.year}}',
+					year: '={{ ["", null].includes($parameter.year) ? undefined : $parameter.year }}',
 					weekNumber: '={{$parameter.weekNumber}}',
 				},
 			},
