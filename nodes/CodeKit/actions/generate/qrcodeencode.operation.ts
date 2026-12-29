@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -24,6 +29,8 @@ export const description: INodeProperties[] = [
 		default: '',
 		description: 'Text or data to encode in the QR code',
 		placeholder: 'e.g. https://example.com or Hello World',
+		// Here because this field is always shown: it resolves the option collections below.
+		routing: { send: { preSend: [resolveOptionExpressions] } },
 	},
 	{
 		displayName: 'Width',
@@ -322,3 +329,42 @@ export const description: INodeProperties[] = [
 		},
 	},
 ];
+
+// `$parameter.x` hands a collection over as it is stored, so an expression inside one is still its
+// text. Only those values are replaced by their result; all others are sent as the body has them.
+async function resolveOptionExpressions(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	// With an expression in `resource` or `operation` this also runs on a request that holds the
+	// fields of other operations. That request is left as it is.
+	const { resource, operation } = this.getNode().parameters;
+	if (resource !== ResourceType.GENERATE || operation !== OperationType.QRCODE_ENCODE) {
+		return requestOptions;
+	}
+
+	const body = requestOptions.body as IDataObject;
+	const collections = [
+		'qrOptions',
+		'imageOptions',
+		'dotsOptions',
+		'cornersSquareOptions',
+		'cornersDotOptions',
+	];
+	for (const name of collections) {
+		const stored = this.getNode().parameters[name];
+		// Not an object: nothing inside it to replace.
+		if (typeof stored !== 'object') {
+			continue;
+		}
+		const sent = { ...(body[name] as IDataObject) };
+		const resolved = this.getNodeParameter(name, {}) as IDataObject;
+		for (const [key, value] of Object.entries(stored as IDataObject)) {
+			if (typeof value === 'string' && value.startsWith('=') && sent[key] !== undefined) {
+				sent[key] = resolved[key];
+			}
+		}
+		body[name] = sent;
+	}
+	return requestOptions;
+}

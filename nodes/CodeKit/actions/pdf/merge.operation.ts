@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -26,6 +31,7 @@ export const description: INodeProperties[] = [
 			},
 		},
 		description: 'PDF files to merge together',
+		routing: { send: { preSend: [resolveFileExpressions] } },
 		options: [
 			{
 				displayName: 'PDF File',
@@ -126,3 +132,44 @@ export const description: INodeProperties[] = [
 		},
 	},
 ];
+
+// `$parameter.files` hands a list over as it is stored, so an expression inside it is still its
+// text. getNodeParameter resolves every level and leaves the shape as it is.
+async function resolveFileExpressions(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	// With an expression in `resource` or `operation` this also runs on a request that holds the
+	// fields of other operations. That request is left as it is.
+	const { resource, operation, files: stored } = this.getNode().parameters;
+	if (resource !== ResourceType.PDF || operation !== OperationType.MERGE) {
+		return requestOptions;
+	}
+	// A field given as one expression is resolved already.
+	if (typeof stored !== 'object') {
+		return requestOptions;
+	}
+
+	const files = this.getNodeParameter('files', {});
+	if (Array.isArray(stored)) {
+		(stored as IDataObject[]).forEach((entry, index) => {
+			const { pages } = entry || ({} as IDataObject);
+			if (typeof pages !== 'string' || !pages.startsWith('=')) {
+				return;
+			}
+			const sent = (files as IDataObject[])[index];
+			const result = sent.pages;
+			// No result would mean "all pages". The text is sent instead, which the API refuses.
+			if (
+				result === undefined ||
+				result === null ||
+				result === '' ||
+				(Array.isArray(result) && result.length === 0)
+			) {
+				sent.pages = pages;
+			}
+		});
+	}
+	(requestOptions.body as IDataObject).files = files;
+	return requestOptions;
+}

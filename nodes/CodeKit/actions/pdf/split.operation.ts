@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -77,6 +82,7 @@ export const description: INodeProperties[] = [
 		default: {},
 		placeholder: 'Add page range',
 		description: 'Page ranges for splitting',
+		routing: { send: { preSend: [setPageRanges] } },
 		options: [
 			{
 				name: 'ranges',
@@ -148,3 +154,31 @@ export const description: INodeProperties[] = [
 		},
 	},
 ];
+
+// The list is built here because the arrow function in the body expression does not run in every
+// n8n version. With an expression in Split Method, `resource` or `operation`, n8n treats the
+// dependent fields as shown and runs this for any method and operation: hence the two checks.
+async function setPageRanges(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const { resource, operation } = this.getNode().parameters;
+	if (resource !== ResourceType.PDF || operation !== OperationType.SPLIT) {
+		return requestOptions;
+	}
+	if (this.getNodeParameter('splitMethod', 'pages') !== 'pages') {
+		return requestOptions;
+	}
+
+	const { ranges } = (this.getNodeParameter('pages', {}) || {}) as {
+		ranges?: Array<{ range: string }>;
+	};
+	// Without a range the request stays as it is.
+	if (ranges && ranges.length) {
+		const body = requestOptions.body as IDataObject;
+		body.pages = ranges.map((entry) => entry.range);
+		// The API refuses `pages` together with `interval`.
+		delete body.interval;
+	}
+	return requestOptions;
+}

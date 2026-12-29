@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 import { fileRouting } from '../../helpers/fileOutput';
@@ -169,6 +174,7 @@ export const description: INodeProperties[] = [
 				],
 			},
 		],
+		routing: { send: { preSend: [setKeywords] } },
 	},
 	{
 		displayName: 'File Name',
@@ -215,3 +221,39 @@ export const description: INodeProperties[] = [
 		},
 	},
 ];
+
+// The list is built here because the arrow function in the body expression does not run in every
+// n8n version. With an expression in `resource`, `operation` or Metadata Operation this also runs
+// on other requests, Get Metadata among them: those are left as they are.
+async function setKeywords(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const { resource, operation } = this.getNode().parameters;
+	if (
+		resource !== ResourceType.PDF ||
+		operation !== OperationType.METADATA ||
+		requestOptions.url !== `/${ResourceType.PDF}/${OperationType.METADATA}/edit`
+	) {
+		return requestOptions;
+	}
+
+	const { items } = (this.getNodeParameter('keywords', {}) || {}) as {
+		items?: Array<{ keyword: unknown }>;
+	};
+	// Only entries that are text with something in it. The API replaces the keywords of the PDF
+	// with what it receives: with no such entry typed rows are sent as they are, and a list with an
+	// expression is left out, because the body expression can hold that expression's own text.
+	const keywords = (items || [])
+		.map((entry) => entry.keyword)
+		.filter((keyword) => typeof keyword === 'string' && keyword.trim() !== '') as string[];
+	if (keywords.length) {
+		(requestOptions.body as IDataObject).keywords = keywords;
+		return requestOptions;
+	}
+	const stored = this.getNode().parameters.keywords as { items?: Array<{ keyword?: unknown }> };
+	if ((stored?.items || []).some((entry) => String(entry.keyword).startsWith('='))) {
+		delete (requestOptions.body as IDataObject).keywords;
+	}
+	return requestOptions;
+}
