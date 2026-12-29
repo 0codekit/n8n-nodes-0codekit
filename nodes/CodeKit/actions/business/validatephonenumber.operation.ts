@@ -55,7 +55,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VALIDATE_PHONE_NUMBER}`,
+				url: `/${ResourceType.BUSINESS}/validate/phonenumber`,
 				body: {
 					phoneNumber: '={{$parameter.phoneNumber}}',
 					countryCode: '={{$parameter.countryCode}}',

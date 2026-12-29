@@ -40,7 +40,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VALIDATE_VAT}`,
+				url: `/${ResourceType.BUSINESS}/validate/vat`,
 				body: {
 					vatId: '={{$parameter.vatId}}',
 				},

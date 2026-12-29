@@ -40,7 +40,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VALIDATE_IBAN}`,
+				url: `/${ResourceType.BUSINESS}/validate/iban`,
 				body: {
 					iban: '={{$parameter.iban}}',
 				},

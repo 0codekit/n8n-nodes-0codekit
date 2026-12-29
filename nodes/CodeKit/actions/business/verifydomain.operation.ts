@@ -39,7 +39,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VERIFY_DOMAIN}`,
+				url: `/${ResourceType.BUSINESS}/verify/domain`,
 				body: {
 					domain: '={{$parameter.domain}}',
 				},

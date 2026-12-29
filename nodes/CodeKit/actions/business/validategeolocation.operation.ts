@@ -42,7 +42,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VALIDATE_GEO_LOCATION}`,
+				url: `/${ResourceType.BUSINESS}/validate/geolocation`,
 				body: {
 					address: '={{$parameter.address}}',
 				},

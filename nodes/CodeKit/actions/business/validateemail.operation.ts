@@ -39,7 +39,7 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.BUSINESS}/${OperationType.VALIDATE_EMAIL}`,
+				url: `/${ResourceType.BUSINESS}/validate/email`,
 				body: {
 					email: '={{$parameter.email}}',
 				},

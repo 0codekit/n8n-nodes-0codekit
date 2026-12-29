@@ -70,10 +70,10 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.GENERATE}/${OperationType.MOCKDATA_USER}`,
+				url: `/${ResourceType.GENERATE}/mockdata/user`,
 				body: {
-					count: '={{$parameter.count}}',
-					includeAvatar: '={{$parameter.includeAvatar}}',
+					amount: '={{$parameter.count}}',
+					avatarRequired: '={{$parameter.includeAvatar}}',
 					locale: '={{$parameter.locale}}',
 				},
 			},

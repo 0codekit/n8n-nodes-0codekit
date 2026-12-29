@@ -56,10 +56,10 @@ export const description: INodeProperties[] = [
 		routing: {
 			request: {
 				method: 'POST',
-				url: `/${ResourceType.CONVERT}/${OperationType.CSV_TO_ARRAY}`,
+				url: `/${ResourceType.CONVERT}/csv/array`,
 				body: {
 					csv: '={{$parameter.csv}}',
-					separator: '={{$parameter.separator}}',
+					delimiter: '={{ $parameter.separator || "," }}',
 				},
 			},
 		},
