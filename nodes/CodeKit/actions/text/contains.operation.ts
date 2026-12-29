@@ -4,7 +4,7 @@ import {
 	IHttpRequestOptions,
 	INodeProperties,
 } from 'n8n-workflow';
-import { mapArrayOfObjectsToStringArray } from '../../helpers/utils';
+import { collectionValues } from '../../helpers/requestBody';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -115,7 +115,7 @@ export const description: INodeProperties[] = [
 		default: '',
 		routing: {
 			send: {
-				preSend: [],
+				preSend: [setKeywordList],
 			},
 			request: {
 				method: 'POST',
@@ -137,10 +137,17 @@ export async function setKeywordList(
 	this: IExecuteSingleFunctions,
 	requestOptions: IHttpRequestOptions,
 ): Promise<IHttpRequestOptions> {
-	const keywordsUI = this.getNodeParameter('keywordsUI') as IDataObject;
-	const keywordsValues = keywordsUI.keywordsValues as IDataObject[];
+	const body = requestOptions.body as IDataObject;
+	// The API reads the list only when the single keyword is empty.
+	if (body.keyword) {
+		return requestOptions;
+	}
 
-	const { body } = requestOptions;
-	body.keywordList = mapArrayOfObjectsToStringArray(keywordsValues);
+	const keywordsUI = this.getNodeParameter('keywordsUI') as IDataObject;
+	const keywordList = collectionValues(keywordsUI.keywords as IDataObject, 'searchString');
+	// `keywordList` is sent only when it has entries.
+	if (keywordList.length) {
+		body.keywordList = keywordList;
+	}
 	return requestOptions;
 }

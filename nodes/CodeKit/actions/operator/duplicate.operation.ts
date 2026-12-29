@@ -1,4 +1,5 @@
 import { INodeProperties } from 'n8n-workflow';
+import { parseJsonFields } from '../../helpers/requestBody';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -37,6 +38,9 @@ export const description: INodeProperties[] = [
 		},
 		default: '',
 		routing: {
+			send: {
+				preSend: [parseJsonFields({ list: 'Array Data' })],
+			},
 			request: {
 				method: 'POST',
 				url: `/${ResourceType.OPERATOR}/duplicate`,
