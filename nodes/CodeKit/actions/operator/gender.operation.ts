@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -37,13 +42,27 @@ export const description: INodeProperties[] = [
 		},
 		default: '',
 		routing: {
+			send: {
+				preSend: [setNameKey],
+			},
 			request: {
 				method: 'POST',
 				url: `/${ResourceType.OPERATOR}/gender`,
-				body: {
-					name: '={{$parameter.name}}',
-				},
 			},
 		},
 	},
 ];
+
+// The API takes a first name and a full name under different keys.
+export async function setNameKey(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const name = this.getNodeParameter('name') as string;
+	const key = typeof name === 'string' && name.includes(' ') ? 'fullname' : 'firstname';
+	// Added to the body, not replacing it: with an expression in `resource` or `operation` this
+	// function also runs on the request of another operation.
+	requestOptions.body = { ...(requestOptions.body as IDataObject), [key]: name };
+
+	return requestOptions;
+}

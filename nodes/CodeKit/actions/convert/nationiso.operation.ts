@@ -1,4 +1,9 @@
-import { INodeProperties } from 'n8n-workflow';
+import {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import { ResourceType } from '../resource.types';
 import { OperationType } from './operation.types';
 
@@ -37,13 +42,27 @@ export const description: INodeProperties[] = [
 		},
 		default: '',
 		routing: {
+			send: {
+				preSend: [setIsoOrNation],
+			},
 			request: {
 				method: 'POST',
 				url: `/${ResourceType.CONVERT}/${OperationType.NATION_ISO}`,
-				body: {
-					input: '={{$parameter.input}}',
-				},
 			},
 		},
 	},
 ];
+
+// The API takes an ISO code and a country name under different keys.
+export async function setIsoOrNation(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const input = this.getNodeParameter('input') as string;
+	const key = /^[a-z]{2}$/i.test(input) ? 'iso' : 'nation';
+	// Added to the body, not replacing it: with an expression in `resource` or `operation` this
+	// function also runs on the request of another operation.
+	requestOptions.body = { ...(requestOptions.body as IDataObject), [key]: input };
+
+	return requestOptions;
+}

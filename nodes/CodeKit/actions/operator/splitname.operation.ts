@@ -41,7 +41,7 @@ export const description: INodeProperties[] = [
 				method: 'POST',
 				url: `/${ResourceType.OPERATOR}/splitname`,
 				body: {
-					fullName: '={{$parameter.fullName}}',
+					name: '={{$parameter.fullName}}',
 				},
 			},
 		},

@@ -54,8 +54,7 @@ export const description: INodeProperties[] = [
 				method: 'POST',
 				url: `/${ResourceType.GENERATE}/${OperationType.NUMBER}`,
 				body: {
-					rangeStart: '={{$parameter.rangeStart}}',
-					rangeEnd: '={{$parameter.rangeEnd}}',
+					range: ['={{$parameter.rangeStart}}', '={{$parameter.rangeEnd}}'],
 				},
 			},
 		},

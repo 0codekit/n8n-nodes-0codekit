@@ -54,7 +54,7 @@ export const description: INodeProperties[] = [
 				method: 'POST',
 				url: `/${ResourceType.DATE_AND_TIME}/${OperationType.HOLIDAYS}`,
 				body: {
-					country: '={{$parameter.country}}',
+					countryCode: '={{$parameter.country}}',
 					year: '={{$parameter.year}}',
 				},
 			},
